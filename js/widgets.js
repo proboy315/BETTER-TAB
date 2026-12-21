@@ -20,8 +20,12 @@ import * as P from './pinterest.js';
 import { extraWidgets } from './widgets-more.js';
 import { teamWidgets } from './team-widgets.js';
 import { googleWidgets } from './google-widget.js';
+import { toolWidgets } from './widgets-tools.js';
 import { fmtTime, use24 } from './timefmt.js';
 import { tidyHints } from './settings-ui.js';
+import { getConfig } from './config.js';
+
+const cfg = getConfig().widgets;
 
 // Widgets have no name heading unless their type asks for one (showName: true, e.g. To-do).
 // A type with its own switch (ownName, e.g. App folder) lets each widget choose.
@@ -30,13 +34,13 @@ const nameShown = (w) => {
   return t?.ownName ? !!w.showName : !!t?.showName;
 };
 
-export const WIDGET_SIZES = [['2x2', '2×2'], ['2x4', '2×4'], ['4x2', '4×2'], ['4x4', '4×4']];
+export const WIDGET_SIZES = cfg.sizes; // [[id, label]] from config.json (widgets.sizes)
 const LEGACY_SIZE = { s: '2x2', m: '4x2', l: '4x4', xl: '4x4', '6x4': '4x4' }; // 6×4 is gone: 4×4 is the largest
 const CELLS = { '2x2': [2, 2], '2x4': [2, 4], '4x2': [4, 2], '4x4': [4, 4], '6x4': [6, 4] }; // [across, down]
 // Laptop screens (MacBook Air 13", MacBook Pro 14", most 13–14" laptops: under 1600 points wide)
 // get a fixed 14 columns, so widgets aren't squeezed. Wider screens fit as many as before.
-const LAPTOP_W = 1600;
-const LAPTOP_COLS = 14;
+const LAPTOP_W = cfg.laptopWidth;
+const LAPTOP_COLS = cfg.laptopCols;
 // Widget space per mode is capped at the whole widget area of this screen with Keep watching
 // off (see capacity()). Keep watching never counts against it: when it's on, it only takes rows
 // from the bottom, and it can't be turned on while widgets fill those rows.
@@ -85,7 +89,7 @@ const ICONS = {
 /* ---------------- widget types ---------------- */
 
 const HERE_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const MAX_CITIES = 4;
+const MAX_CITIES = cfg.maxCities;
 
 export const WIDGET_TYPES = {
   /* ---------- to-do ---------- */
@@ -646,7 +650,7 @@ export const WIDGET_TYPES = {
 /* ---------- Pinterest ---------- */
 const pinMemo = new Map(); // widget id -> last pins, so a settings change redraws instantly
 
-Object.assign(WIDGET_TYPES, extraWidgets, teamWidgets, googleWidgets);
+Object.assign(WIDGET_TYPES, extraWidgets, teamWidgets, googleWidgets, toolWidgets);
 
 WIDGET_TYPES.pinterest = {
   name: 'Pinterest',

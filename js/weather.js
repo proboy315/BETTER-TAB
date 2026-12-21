@@ -1,7 +1,10 @@
 // Weather from Open-Meteo (free, no API key): current conditions + city search.
+// Endpoints come from config.json (weather.forecastUrl / weather.geocodeUrl).
 
-const FORECAST = 'https://api.open-meteo.com/v1/forecast';
-const GEOCODE = 'https://geocoding-api.open-meteo.com/v1/search';
+import { getConfig } from './config.js';
+
+const FORECAST = getConfig().weather.forecastUrl;
+const GEOCODE = getConfig().weather.geocodeUrl;
 
 export async function fetchCurrent(lat, lon, unit = 'celsius') {
   const u = new URL(FORECAST);

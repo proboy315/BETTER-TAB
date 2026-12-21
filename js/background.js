@@ -1,4 +1,4 @@
-// BetterTab's background service worker.
+// BetterTab's background service worker (a module: it reads config.json first, see js/config.js).
 //
 // Gmail accounts (js/google-widget.js) asks Gmail's inbox feed which email is signed in at
 // /u/0, /u/1, … until a number isn't signed in. For that last number Gmail answers with an
@@ -6,27 +6,33 @@
 // pops up a Username / Password box over the new tab. Requests made here, in the background,
 // never show that box: the answer just comes back as "not signed in".
 
+import { loadConfig, getConfig } from './config.js';
+
+await loadConfig();
+
 // Second safeguard: take the "sign in required" header off Gmail's feed replies to these requests,
 // so there's nothing a browser could show a sign-in box for. Re-added each time this worker starts
 // (session rules last until the browser closes). If a browser refuses it, nothing else changes.
+const rule = getConfig().gmail.filterRule;
 const NO_SIGNIN_BOX = {
-  id: 1,
+  id: rule.id,
   priority: 1,
   action: { type: 'modifyHeaders', responseHeaders: [{ header: 'www-authenticate', operation: 'remove' }] },
-  condition: { urlFilter: '|https://mail.google.com/mail/u/*/feed/atom', resourceTypes: ['xmlhttprequest', 'other'] },
+  condition: { urlFilter: rule.urlFilter, resourceTypes: rule.resourceTypes },
 };
 try {
-  chrome.declarativeNetRequest?.updateSessionRules({ removeRuleIds: [1], addRules: [NO_SIGNIN_BOX] }).catch(() => {});
+  chrome.declarativeNetRequest?.updateSessionRules({ removeRuleIds: [rule.id], addRules: [NO_SIGNIN_BOX] }).catch(() => {});
 } catch { /* not supported: the background request alone already avoids the box */ }
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 
 async function readGmailSlot(u) {
+  const gmail = getConfig().gmail;
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 8000);
+  const t = setTimeout(() => ctrl.abort(), gmail.timeoutMs);
   try {
     // Don't follow a redirect to Google's sign-in page; a signed-in inbox answers on its own.
-    const r = await fetch(`https://mail.google.com/mail/u/${u}/feed/atom`, { credentials: 'include', redirect: 'manual', cache: 'no-store', signal: ctrl.signal });
+    const r = await fetch(gmail.feed.replace('{u}', u), { credentials: 'include', redirect: 'manual', cache: 'no-store', signal: ctrl.signal });
     if (r.type === 'opaqueredirect' || !r.ok) return null;
     const xml = await r.text();
     // <title>Gmail - Inbox for name@gmail.com</title>

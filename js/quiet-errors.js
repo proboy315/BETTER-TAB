@@ -16,8 +16,12 @@ export const note = (...args) => console.debug('[BetterTab]', ...args);
 const EXPECTED = /abort|network|failed to fetch|load failed|timed? ?out|decode|not ?allowed|quota|offline/i;
 const expected = (reason) => reason?.name === 'AbortError' || EXPECTED.test(`${reason?.name || ''} ${reason?.message || reason || ''}`);
 
-addEventListener('unhandledrejection', (e) => {
-  if (!expected(e.reason)) return;
-  e.preventDefault();
-  note('ignored a failed request:', e.reason);
-});
+// Guarded so this module also loads in tooling (scripts/check-config.mjs runs under Node,
+// where there is no window to attach to).
+if (typeof addEventListener === 'function') {
+  addEventListener('unhandledrejection', (e) => {
+    if (!expected(e.reason)) return;
+    e.preventDefault();
+    note('ignored a failed request:', e.reason);
+  });
+}

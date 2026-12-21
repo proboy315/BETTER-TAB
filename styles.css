@@ -2889,3 +2889,166 @@ body.clock-fade-off:not(.clock-mini) .clock { -webkit-mask-image: none; mask-ima
 .bt-recover-btns { display: flex; gap: 8px; justify-content: flex-end; }
 .bt-recover-btns button { padding: 8px 14px; border-radius: 999px; border: 0; cursor: pointer; font: 600 13px Inter, system-ui, sans-serif; color: #fff; background: rgba(255,255,255,.12); }
 .bt-recover-btns button.primary { background: #fff; color: #111; }
+
+/* =====================================================================
+   Tool widgets: Calculator, Countdown, Stopwatch (js/widgets-tools.js)
+   ===================================================================== */
+
+/* ---------- Calculator ---------- */
+/* Own look ("Default"): light, like a pocket calculator. Sized from the widget
+   (cq units) so the same keys work at 2×2, 2×4, 4×2 and 4×4. */
+.widget.type-calc.theme-own {
+  background: #fff; color: #1d1d1f; border-color: rgba(0,0,0,.06);
+  box-shadow: 0 14px 36px rgba(0,0,0,.22);
+}
+.widget.type-calc .w-body { padding: 0; }
+.cl { flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; }
+.cl > * { --u: min(1cqw, 1cqh); }
+.cl-display {
+  flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: flex-end;
+  padding: calc(var(--u) * 4) calc(var(--u) * 4.5) calc(var(--u) * 2);
+  font: 600 calc(var(--u) * 14)/1.05 Inter, system-ui, sans-serif;
+  letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.cl-display.cl-err { color: #c0392b; }
+.cl-keys {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * 1.7);
+  width: 100%; max-width: calc(var(--u) * 66); margin: 0 auto;
+  padding: 0 calc(var(--u) * 3) calc(var(--u) * 3.5);
+}
+.cl-keys button {
+  border: 0; cursor: pointer; border-radius: calc(var(--u) * 2.6);
+  height: calc(var(--u) * 9.4); min-height: 26px;
+  font: 600 calc(var(--u) * 6.4)/1 Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: rgba(0,0,0,.055); color: #1d1d1f;
+  transition: background .12s, transform .1s;
+}
+.cl-keys button:hover { background: rgba(0,0,0,.1); }
+.cl-keys button:active { transform: scale(.94); }
+.cl-keys .cl-fn { background: rgba(0,0,0,.09); }
+.cl-keys .cl-op { background: #0a84ff; color: #fff; }
+.cl-keys .cl-op:hover { background: #0a74e0; }
+.cl-keys .cl-eq { background: #1d1d1f; color: #fff; }
+.cl-keys .cl-eq:hover { background: #000; }
+.cl-keys .cl-zero { grid-column: span 2; }
+.cl-keys button:focus-visible { outline: 2px solid #0a84ff; outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .cl-keys button:active { transform: none; } }
+
+/* ---------- Countdown ---------- */
+/* Own look ("Default"): white, like a paper calendar. The list scrolls like To-do's. */
+.widget.type-countdown.theme-own {
+  background: #fff; color: #1d1d1f; border-color: rgba(0,0,0,.06);
+  box-shadow: 0 14px 36px rgba(0,0,0,.22);
+  --cd-soft: rgba(0,0,0,.05); --cd-muted: rgba(0,0,0,.42);
+}
+.widget.type-countdown.theme-own .w-count { color: var(--cd-muted); }
+.cd { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.cd-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.cd-item {
+  display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-radius: 10px;
+}
+.cd-item:hover, .cd-item:focus-within { background: var(--cd-soft, rgba(255,255,255,.05)); }
+.cd-num {
+  flex: none; min-width: 2.6ch; text-align: right;
+  font: 700 19px/1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+.cd-item.today .cd-num { color: #2f9d57; }
+.cd-item.past .cd-num, .cd-item.past .cd-name, .cd-item.past .cd-when { color: var(--cd-muted, rgba(255,255,255,.4)); }
+.cd-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cd-name { font: 600 13.5px/1.25 Inter, system-ui, sans-serif; border-radius: 4px; outline: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cd-name[contenteditable="true"] { white-space: normal; overflow: visible; box-shadow: 0 0 0 2px #0a84ff; cursor: text; }
+.cd-when { font: 400 11.5px/1.3 Inter, system-ui, sans-serif; color: var(--cd-muted, rgba(255,255,255,.5)); }
+.cd-year, .cd-del {
+  flex: none; width: 22px; height: 22px; border: 0; padding: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; background: none;
+  color: var(--cd-muted, rgba(255,255,255,.45)); font-size: 14px; line-height: 1;
+  opacity: 0; transition: opacity .15s, color .15s, background .15s;
+}
+.cd-item:hover .cd-year, .cd-item:hover .cd-del, .cd-year:focus-visible, .cd-del:focus-visible { opacity: 1; }
+.cd-year[aria-pressed="true"] { opacity: 1; color: #0a84ff; }
+.cd-year:hover, .cd-del:hover { color: #1d1d1f; background: var(--cd-soft, rgba(255,255,255,.1)); }
+.widget.type-countdown:not(.theme-own) .cd-year:hover, .widget.type-countdown:not(.theme-own) .cd-del:hover { color: #fff; }
+.cd-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--cd-muted, rgba(255,255,255,.5)); font-size: 13px; }
+.cd-empty[hidden] { display: none; }
+.cd-empty p { margin: 0; }
+.cd-add { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 6px 8px; border-radius: 11px; background: var(--cd-soft, rgba(255,255,255,.06)); }
+.cd-add[hidden] { display: none; }
+.cd-add:focus-within { box-shadow: 0 0 0 2px rgba(10,132,255,.45); }
+.cd-add input {
+  border: 0; outline: none; background: none; color: inherit;
+  font: 500 13px Inter, system-ui, sans-serif; min-width: 0;
+}
+.cd-add .cd-in-name { flex: 1; }
+.cd-add .cd-in-date { width: 116px; color-scheme: light; }
+.widget.type-countdown:not(.theme-own) .cd-add .cd-in-date { color-scheme: dark; }
+.cd-add input::placeholder { color: var(--cd-muted, rgba(255,255,255,.45)); }
+.cd-add-go {
+  flex: none; width: 26px; height: 26px; border: 0; border-radius: 50%; cursor: pointer;
+  background: #0a84ff; color: #fff; font: 600 16px/1 Inter, system-ui, sans-serif;
+}
+.cd-add-go:hover { background: #0a74e0; }
+.cd-fab {
+  position: absolute; right: 12px; bottom: 12px; z-index: 2;
+  width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  display: grid; place-items: center; background: rgba(255,255,255,.16); color: #fff;
+  font: 500 18px/1 Inter, system-ui, sans-serif;
+  opacity: 0; transform: scale(.85); transition: opacity .2s ease, transform .25s var(--ease), background .2s;
+}
+.widget.type-countdown:hover .cd-fab, .cd-fab:focus-visible,
+.widget.type-countdown:has(.cd-empty:not([hidden])) .cd-fab, .widget.type-countdown:has(.cd-add:not([hidden])) .cd-fab { opacity: 1; transform: none; }
+.cd-fab:hover { background: rgba(255,255,255,.26); }
+.widget.type-countdown.theme-own .cd-fab { background: #1d1d1f; color: #fff; }
+.widget.type-countdown.theme-own .cd-fab:hover { background: #000; }
+
+/* ---------- Stopwatch ---------- */
+/* Own look ("Default"): solid dark, like Pomodoro. Sized in cq units. */
+.widget.type-stopwatch.theme-own {
+  background: #1c1c20; border-color: transparent;
+  box-shadow: 0 18px 44px rgba(0,0,0,.35);
+}
+.widget.type-stopwatch { border-color: transparent; }
+.widget.type-stopwatch .w-body { padding: 0; }
+.sw {
+  flex: 1; min-height: 0; container-type: size;
+  display: flex; flex-direction: column; align-items: center;
+  padding: calc(min(1cqw, 1cqh) * 3) calc(min(1cqw, 1cqh) * 4) calc(min(1cqw, 1cqh) * 4);
+}
+.sw > * { --u: min(1cqw, 1cqh); }
+.sw-time {
+  font: 700 calc(var(--u) * 17)/1 Inter, system-ui, sans-serif;
+  letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: #fff;
+  margin-top: calc(var(--u) * 2);
+}
+.sw-laps {
+  list-style: none; margin: calc(var(--u) * 4) 0 0; padding: 0;
+  flex: 1; min-height: 0; width: 100%; overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent;
+}
+.sw-laps[hidden] { display: none; }
+.sw-lap-row {
+  display: flex; align-items: baseline; gap: calc(var(--u) * 2.5);
+  padding: calc(var(--u) * 1.7) 0; border-bottom: 1px solid rgba(255,255,255,.07);
+  font: 500 calc(var(--u) * 5)/1.3 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+.sw-lap-n { color: rgba(255,255,255,.45); min-width: 5ch; }
+.sw-lap-t { color: #fff; font-weight: 650; margin-left: auto; }
+.sw-lap-d { color: rgba(255,255,255,.5); min-width: 7ch; text-align: right; }
+.sw-btns { display: flex; gap: calc(var(--u) * 2.4); width: 100%; margin-top: calc(var(--u) * 3.5); }
+.sw-btn {
+  flex: 1; border: 0; cursor: pointer; border-radius: 999px;
+  padding: calc(var(--u) * 3.6) 0; min-height: 28px;
+  font: 600 calc(var(--u) * 5.6)/1 Inter, system-ui, sans-serif;
+  background: rgba(255,255,255,.12); color: #fff;
+  transition: background .15s, transform .1s;
+}
+.sw-btn:hover:not(:disabled) { background: rgba(255,255,255,.2); }
+.sw-btn:active:not(:disabled) { transform: scale(.96); }
+.sw-btn:disabled { opacity: .32; cursor: default; }
+.sw-go { background: #fff; color: #16161a; }
+.sw-go:hover:not(:disabled) { background: rgba(255,255,255,.88); }
+.sw-btn:focus-visible { outline: 2px solid #5ec8e5; outline-offset: 1px; }
+/* Laps need room: the small square shows the time only (the chip's hint says so). */
+.widget.size-2x2 .sw-laps { display: none; }
+@media (prefers-reduced-motion: reduce) { .sw-btn:active:not(:disabled) { transform: none; } }

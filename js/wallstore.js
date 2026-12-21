@@ -1,5 +1,9 @@
 // Wallpapers (IndexedDB) and the downloadable 3D Wallpaper Engine model (Cache Storage).
 // Shared by the new tab page and the engine page — both run on the extension's origin.
+// The model's address and size come from config.json (depthEngine).
+import { getConfig } from './config.js';
+
+const engineCfg = getConfig().depthEngine;
 
 /* ---------------- wallpapers ---------------- */
 
@@ -47,9 +51,9 @@ export async function listWallpapers() {
 
 // Depth Anything V2 Small (Apache-2.0), 8-bit quantised ONNX export — about 27 MB.
 // "model_quantized" is the variant Transformers.js uses by default in browsers.
-export const MODEL_URL = 'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx';
-export const MODEL_SIZE_MB = 27;
-const CACHE = 'bettertab-engine-v2';
+export const MODEL_URL = engineCfg.modelUrl;
+export const MODEL_SIZE_MB = engineCfg.modelSizeMb;
+const CACHE = engineCfg.cache;
 const OLD_CACHES = [];
 
 export async function engineInstalled() {

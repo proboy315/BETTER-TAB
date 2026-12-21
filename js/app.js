@@ -1,5 +1,6 @@
 import { note } from './quiet-errors.js'; // first: keeps handled failures off chrome://extensions
 import * as store from './store.js';
+import { getConfig } from './config.js';
 import {
   normalizeUrl, prettyName, scanPage, resolveIcon, resolveLocalIcon,
   iconFromImageUrl, iconFromFile, letterTile, SOURCE_LABEL, ICON_PIPELINE,
@@ -26,46 +27,17 @@ import {
 
 const $ = (s, el = document) => el.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 10);
-const ICON_TTL = 1000 * 60 * 60 * 24 * 30; // re-check cached icons monthly
 
-const DEFAULT_SETTINGS = {
-  brandfetchId: '',
-  clock24: false,
-  clockMini: false,    // small clock in the top bar instead of the big one
-  night: false,
-  barStyle: 'bar',     // 'bar' | 'drawer'
-  barCount: 8,         // icons visible in the app bar
-  barScale: 100,       // % size of the app bar and its icons
-  showAdvanced: false,
-  widgetsShown: true,      // top-right button shows / hides widgets
-  searchOn: true,          // search bar above the bar / Keep watching
-  searchEngine: 'google',  // last service used in the search bar
-  watchOn: true,           // Keep watching row; off gives widgets more room
-  watchInWork: false,      // Keep watching also in Work mode
-  continueWatching: true, // Keep watching: Prime Video
-  watchNetflix: true,      // Keep watching: Netflix
-  watchHotstar: true,      // Keep watching: JioHotstar
-  modesOn: true,           // false = one mode: no Chill/Work switcher
-  splitModes: false,       // "Separate setups": Chill and Work keep their own settings
-  updateCheck: true,       // once a day, ask GitHub whether a newer BetterTab is out
-  weatherOn: false,        // off until you turn it on (it needs a location)
-  weatherUnit: 'celsius',  // 'celsius' | 'fahrenheit'
-  weatherLoc: null,        // null = not set yet, { auto: true } = my location, else a city { name, lat, lon }
-  clockScale: 100,     // % of the default clock size
-  clockWeight: 400,    // 200–700 (variable font)
-  clockColor: 'default', // 'default' (white, or dark on a light wallpaper) | 'white' | 'dark' | 'w0'–'w4' | 'custom'
-  clockCustom: '#ffb36b',  // the colour picker's choice
-  wallBlur: 0,             // 0–20: how much the wallpaper is blurred
-  clockFade: 0,            // 0–100: how much the clock fades out toward its bottom
-};
+// Every default, catalogue and limit below comes from config.json (js/config.js loads it
+// before this module runs). To change a default, edit config.json — not this file.
+const cfg = getConfig();
+const ICON_TTL = cfg.limits.iconTtlDays * 24 * 60 * 60 * 1000; // re-check cached icons after this long
+
+const DEFAULT_SETTINGS = { ...cfg.settings };
 
 // Services that can show a "Keep watching" card. To add one: a content-script
-// adapter (js/watch-<id>.js) plus an entry here.
-const WATCH_SERVICES = [
-  { id: 'prime', name: 'Prime Video', setting: 'continueWatching', color: '#1399ff', match: /primevideo\.com|amazon\.[a-z.]+\/(gp\/video|prime)/i },
-  { id: 'netflix', name: 'Netflix', setting: 'watchNetflix', color: '#e50914', match: /netflix\.com/i },
-  { id: 'hotstar', name: 'JioHotstar', setting: 'watchHotstar', color: '#1f6fe5', match: /hotstar\.com/i },
-];
+// adapter (js/watch-<id>.js) plus an entry in config.json (watch.services).
+const WATCH_SERVICES = cfg.watch.services.map((svc) => ({ ...svc, match: new RegExp(svc.match, svc.flags || 'i') }));
 const watchKey = (id) => 'watch:' + id;
 
 
@@ -223,32 +195,11 @@ function applyTypeStyle() {
 
 /* ============================ state ============================ */
 
-// Two fixed modes. Each keeps its own list of apps.
-const MODES = [
-  {
-    id: 'chill', name: 'Chill',
-    icon: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c-.6.8-.6 1.7 0 2.5M12 3.5c-.6.8-.6 1.7 0 2.5"/></svg>',
-    defaults: [
-      ['YouTube', 'https://www.youtube.com/'],
-      ['Netflix', 'https://www.netflix.com/'],
-      ['Prime Video', 'https://www.primevideo.com/'],
-      ['Spotify', 'https://open.spotify.com/'],
-    ],
-  },
-  {
-    id: 'work', name: 'Work',
-    icon: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/></g></svg>',
-    defaults: [
-      ['Gmail', 'https://mail.google.com/'],
-      ['Calendar', 'https://calendar.google.com/'],
-      ['GitHub', 'https://github.com/'],
-      ['Notion', 'https://www.notion.so/'],
-    ],
-  },
-];
+// Two fixed modes (config.json → modes.list). Each keeps its own list of apps.
+const MODES = cfg.modes.list;
 const modeMeta = (id) => MODES.find((m) => m.id === id);
-const MAX_MODES = 5;
-const EXTRA_MODE_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>';
+const MAX_MODES = cfg.limits.maxModes;
+const EXTRA_MODE_ICON = cfg.modes.extraIcon;
 
 function freshState() {
   return {
@@ -1057,29 +1008,8 @@ $('#appForm').addEventListener('submit', async (e) => {
 });
 /* ============================ + menu (apps / widgets) ============================ */
 
-// Popular picks. Chill leans to watching and social, Work to tools.
-const POPULAR = {
-  chill: [
-    ['YouTube', 'https://www.youtube.com/'], ['Netflix', 'https://www.netflix.com/'], ['Prime Video', 'https://www.primevideo.com/'],
-    ['Spotify', 'https://open.spotify.com/'], ['Instagram', 'https://www.instagram.com/'], ['WhatsApp', 'https://web.whatsapp.com/'],
-    ['YouTube Music', 'https://music.youtube.com/'], ['X', 'https://x.com/'], ['Reddit', 'https://www.reddit.com/'],
-    ['Twitch', 'https://www.twitch.tv/'], ['Disney+', 'https://www.disneyplus.com/'], ['JioHotstar', 'https://www.hotstar.com/'],
-    ['Crunchyroll', 'https://www.crunchyroll.com/'], ['Apple TV', 'https://tv.apple.com/'], ['Pinterest', 'https://www.pinterest.com/'],
-  ],
-  work: [
-    ['Gmail', 'https://mail.google.com/'], ['Calendar', 'https://calendar.google.com/'], ['Drive', 'https://drive.google.com/'],
-    ['Docs', 'https://docs.google.com/'], ['Sheets', 'https://sheets.google.com/'], ['Notion', 'https://www.notion.so/'],
-    ['Slack', 'https://app.slack.com/'], ['GitHub', 'https://github.com/'], ['Figma', 'https://www.figma.com/'],
-    ['Claude', 'https://claude.ai/'], ['ChatGPT', 'https://chatgpt.com/'], ['LinkedIn', 'https://www.linkedin.com/'],
-    ['Outlook', 'https://outlook.office.com/'], ['Teams', 'https://teams.microsoft.com/'], ['Zoom', 'https://app.zoom.us/'],
-    ['Canva', 'https://www.canva.com/'], ['Trello', 'https://trello.com/'],
-    ['Google Meet', 'https://meet.google.com/'], ['Gemini', 'https://gemini.google.com/'], ['Perplexity', 'https://www.perplexity.ai/'],
-    ['Jira', 'https://www.atlassian.com/software/jira'], ['Asana', 'https://app.asana.com/'], ['Linear', 'https://linear.app/'],
-    ['Miro', 'https://miro.com/'], ['Dropbox', 'https://www.dropbox.com/'], ['Airtable', 'https://airtable.com/'],
-    ['ClickUp', 'https://app.clickup.com/'], ['Google Keep', 'https://keep.google.com/'], ['Microsoft 365', 'https://www.office.com/'],
-    ['Stack Overflow', 'https://stackoverflow.com/'], ['Discord', 'https://discord.com/app'], ['Todoist', 'https://app.todoist.com/'],
-  ],
-};
+// Popular picks (config.json → popular). Chill leans to watching and social, Work to tools.
+const POPULAR = cfg.popular;
 const addSheet = $('#addSheet');
 let popSet = 'chill';
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
@@ -1379,10 +1309,22 @@ function notesPopItem() {
   return b;
 }
 
+// The + menu's widget cards, in the order config.json asks for (widgets.order); types it
+// doesn't list still show, at the end, and widgets.hidden keeps a type out of the menu
+// without touching widgets already placed.
+function pickerTypes() {
+  const order = cfg.widgets.order || [];
+  const hidden = new Set(cfg.widgets.hidden || []);
+  const listed = [...new Set(order)].filter((id) => Object.hasOwn(WIDGET_TYPES, id) && !hidden.has(id));
+  const seen = new Set(listed);
+  const rest = Object.keys(WIDGET_TYPES).filter((id) => !seen.has(id) && !hidden.has(id));
+  return [...listed, ...rest].map((id) => [id, WIDGET_TYPES[id]]);
+}
+
 function renderWidgetCards() {
   const box = $('#widgetCards');
   box.innerHTML = '';
-  for (const [type, t] of Object.entries(WIDGET_TYPES)) {
+  for (const [type, t] of pickerTypes()) {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'widget-card';
@@ -1924,13 +1866,8 @@ function renderModeList() {
 
 // Built-in wallpapers. fg: a cut-out picture drawn over the clock; mask: the same photo again,
 // cut to the mask's shape (white = in front of the clock).
-const BUILTINS = {
-  builtin: { name: 'Mountains', bg: 'assets/wallpaper.jpg', fg: 'assets/wallpaper-fg.webp', thumb: 'assets/wallpaper-thumb.jpg' },
-  dusk: { name: 'Dusk', bg: 'assets/wallpaper-dusk.jpg', fg: 'assets/wallpaper-dusk-fg.webp', thumb: 'assets/wallpaper-dusk-thumb.jpg', clockTop: 20, clockFade: 30 },
-  glen: { name: 'Glen', bg: 'assets/wallpaper-glen.jpg', fg: 'assets/wallpaper-glen-fg.webp', thumb: 'assets/wallpaper-glen-thumb.jpg', clockTop: 13.5, clockFade: 20 },
-  mist: { name: 'Mist', bg: 'assets/wallpaper-mist.jpg', fg: 'assets/wallpaper-mist-fg.webp', thumb: 'assets/wallpaper-mist-thumb.jpg', clockTop: 10, clockFade: 20 },
-};
-const DEFAULT_CLOCK_TOP = 14; // vh
+const BUILTINS = cfg.wallpapers.builtins;
+const DEFAULT_CLOCK_TOP = cfg.wallpapers.defaultClockTop; // vh
 let currentWallRec = null;    // the saved record of the wallpaper on screen (null = built-in)
 
 // The mode's own position, else the one saved with its wallpaper.

@@ -6,14 +6,18 @@
 // Versions compare by their numbers: manifest "1.0.0" vs a release tagged "v1" or "v1.0.0".
 import * as store from './store.js';
 import { note } from './quiet-errors.js';
+import { getConfig } from './config.js';
 
-export const REPO = 'rahul-codes-insta/better-tab';
+// Which repository's releases count as updates, and which asset installs, come from
+// config.json (update.repo / update.releaseZip) — point them at your own fork's releases.
+const cfg = getConfig().update;
+export const REPO = cfg.repo;
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
 const PAGES = `https://github.com/${REPO}/releases`;
 // The zip this repository publishes. v1 installs whichever asset is named like a zip and
 // listed first; that release file is BetterTab.zip. Ask for it by name so a second zip
 // uploaded ahead of it is not what gets installed.
-export const RELEASE_ZIP = 'BetterTab.zip';
+export const RELEASE_ZIP = cfg.releaseZip;
 const zipFileName = (u) => {
   try { return new URL(u).pathname.split('/').pop().toLowerCase(); } catch { return ''; }
 };
@@ -41,7 +45,7 @@ function clean(rel) {
 }
 const KEY = 'upd:last';            // { at, latest } — the last check, so it runs once a day
 const DISMISSED = 'upd:dismissed'; // the version whose notice you closed
-const DAY = 24 * 60 * 60 * 1000;
+const DAY = cfg.checkEveryHours * 60 * 60 * 1000;
 
 /** The installed version, from the manifest. */
 export async function currentVersion() {
