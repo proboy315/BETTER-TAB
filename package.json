@@ -1,0 +1,21 @@
+{
+  "name": "better-tab",
+  "version": "1.0.1",
+  "private": true,
+  "description": "A TV-style new tab page with a clock behind the mountains and a dock of your own apps.",
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check-config.mjs",
+    "sync-config": "node scripts/update-config-js.mjs",
+    "test": "node scripts/check-config.mjs && node scripts/boot-smoke.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/proboy315/BETTER-TAB.git"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^31.3.0"
+  }
+}

@@ -7,12 +7,15 @@
 // on this computer ('gacc:list', left out of backups).
 import * as store from './store.js';
 import { note } from './quiet-errors.js';
+import { getConfig } from './config.js';
 
+// Gmail's feed address, limits and the account services all come from config.json (gmail).
+const gcfg = getConfig().gmail;
 const CACHE = 'gacc:list';
 const CHECKED = 'gacc:at';  // when the list was last checked, shared by every open tab
-const MAX = 10;             // Google allows at most 10 signed-in accounts
-const GAP = 2;              // numbers in a row with nobody signed in before we stop looking
-const EVERY = 60 * 1000;    // check at most once a minute (opening many tabs is still one check)
+const MAX = gcfg.maxAccounts;      // Google allows at most 10 signed-in accounts
+const GAP = gcfg.emptyGap;         // numbers in a row with nobody signed in before we stop looking
+const EVERY = gcfg.recheckMs;      // check at most once a minute (opening many tabs is still one check)
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 
 // In the extension, the background script asks Gmail (js/background.js): a page asking would make
@@ -24,11 +27,11 @@ async function readSlot(u) {
     try { return await chrome.runtime.sendMessage({ type: 'gmail-slot', u }); } catch { return { error: true }; }
   }
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 8000);
+  const t = setTimeout(() => ctrl.abort(), gcfg.timeoutMs);
   try {
     // Don't follow a redirect to Google's sign-in page. That is what pops the account
     // chooser in the Chrome menu. A signed-in inbox answers here on its own.
-    const r = await fetch(`https://mail.google.com/mail/u/${u}/feed/atom`, { credentials: 'include', redirect: 'manual', cache: 'no-store', signal: ctrl.signal });
+    const r = await fetch(gcfg.feed.replace('{u}', u), { credentials: 'include', redirect: 'manual', cache: 'no-store', signal: ctrl.signal });
     if (r.type === 'opaqueredirect' || !r.ok) return null;
     const xml = await r.text();
     // <title>Gmail - Inbox for name@gmail.com</title>
@@ -84,12 +87,12 @@ const REFRESH = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="tr
 const X = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
 
 // Opened by the account's number, like Gmail's own addresses. Order is the settings control.
-const SERVICES = {
-  gmail: { label: 'Gmail', logo: GMAIL, url: (u) => `https://mail.google.com/mail/u/${u}/#inbox` },
-  drive: { label: 'Drive', logo: DRIVE, url: (u) => `https://drive.google.com/drive/u/${u}/my-drive` },
-  account: { label: 'Google', logo: GOOGLE, url: (u) => `https://myaccount.google.com/u/${u}/` },
-  calendar: { label: 'Calendar', logo: CALENDAR, url: (u) => `https://calendar.google.com/calendar/u/${u}/r` },
-};
+// Labels and addresses come from config.json (gmail.services); the logos stay here.
+const LOGOS = { gmail: GMAIL, drive: DRIVE, account: GOOGLE, calendar: CALENDAR };
+const SERVICES = Object.fromEntries(gcfg.services.map((s) => [
+  s.id,
+  { label: s.label, logo: LOGOS[s.id] || '', url: (u) => s.url.replace('{u}', String(u)) },
+]));
 
 export const googleWidgets = {
   gaccounts: {

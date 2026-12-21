@@ -70,6 +70,7 @@ A few ideas guide every decision:
 
 **Widgets**
 - To-do, Notes, Sticky note, Pomodoro, World clock, Weather, Calendar, Events, App folder
+- Calculator, Countdown (birthdays, trips, deadlines — with yearly repeats) and Stopwatch (with laps)
 - Gmail accounts: every Gmail account signed in on your browser, one click to each inbox
 - App folders that grow with your apps, or stay a compact square with the rest one click away
 - GitHub contributions, GitLab, Jira and Pinterest
@@ -174,23 +175,51 @@ BetterTab has no backend. It doesn't collect analytics, doesn't use cookies and 
 ```
 better-tab/
 ├── manifest.json        Chrome extension manifest (MV3)
+├── config.json          All configuration: settings defaults, engines, modes, widgets, endpoints
 ├── newtab.html          The new tab page
 ├── styles.css           All styles for the new tab
 ├── engine.html/.css     The 3D Wallpaper Engine page
 ├── js/
-│   ├── app.js           Boot, settings, dock, wallpapers, clock, modes
+│   ├── boot.js          Entry: reads config.json, then starts the app
+│   ├── config.js        The config loader (generated from config.json — see below)
+│   ├── app.js           Settings, dock, wallpapers, clock, modes
 │   ├── widgets*.js      The widget layer and every widget type
+│   ├── widgets-tools.js Calculator, Countdown and Stopwatch
 │   ├── notes.js         The Notes app
 │   ├── search.js        Search bar and engines
 │   ├── engine.js        3D Wallpaper Engine (depth model + cut-out)
 │   ├── palette.js       Clock colours picked from a picture
 │   ├── watch-*.js       Keep watching content scripts
 │   └── ...              Storage, weather, motion, dialogs and helpers
+├── scripts/             Checks you can run with Node (see Configuration)
 ├── assets/              Icons, fonts and built-in wallpapers
 └── vendor/ort/          ONNX Runtime Web (runs the depth model)
 ```
 
 There's no build step. Edit a file, press **↻ reload** on the extension card, and open a new tab.
+
+## Configuration
+
+Everything the extension configures itself — default settings, search engines, the Chill/Work
+modes and their starter apps, the popular-apps list, built-in wallpapers, the widget menu's
+order, update checks, weather and Gmail endpoints, size limits — lives in one file:
+[`config.json`](config.json). Edit it, press **↻ reload** on the extension card, and open a new
+tab. Keys you leave out fall back to safe defaults, and a damaged file can never leave a blank
+new tab.
+
+Two small Node scripts keep it honest (no build step, just checks):
+
+```sh
+npm install            # once — installs the test-only dev dependencies
+npm run check          # config.json matches its safety copy and has the expected shape
+npm run sync-config    # after editing config.json: refresh the copy inside js/config.js
+npm test               # check + boot the new tab headlessly and click through the widgets
+```
+
+`js/config.js` is generated from `config.json` by `scripts/update-config-js.mjs`; its loader
+half lives in that script's template. Widget *behaviour* is still code — add a type in
+`js/widgets.js` (the contract is documented at the top of that file) or
+`js/widgets-tools.js`, then list it in `config.json → widgets.order` to place it in the + menu.
 
 ## Contributing
 
@@ -199,7 +228,8 @@ BetterTab is open source, and contributions of every size are welcome: a bug rep
 1. **Fork** this repository and clone your fork.
 2. **Load it in Chrome** with *Load unpacked* (see [Install](#install-in-chrome)).
 3. **Create a branch:** `git checkout -b my-change`
-4. **Make your change**, then reload the extension and check it in a new tab.
+4. **Make your change**, then reload the extension and check it in a new tab. If you touched
+   `config.json`, boot code or widgets, run `npm test` first (after a one-time `npm install`).
 5. **Open a pull request** describing what you changed and why. Screenshots or a short clip help a lot for anything visual.
 
 A few things that keep the project feeling like itself:
