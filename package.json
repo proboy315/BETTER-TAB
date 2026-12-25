@@ -7,7 +7,7 @@
   "scripts": {
     "check": "node scripts/check-config.mjs",
     "sync-config": "node scripts/update-config-js.mjs",
-    "test": "node scripts/check-config.mjs && node scripts/boot-smoke.mjs"
+    "test": "node scripts/check-config.mjs && node scripts/totp-test.mjs && node scripts/boot-smoke.mjs"
   },
   "repository": {
     "type": "git",

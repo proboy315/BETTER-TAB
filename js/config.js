@@ -171,7 +171,7 @@ export const FALLBACK = {
     "laptopWidth": 1600,
     "laptopCols": 14,
     "maxCities": 4,
-    "order": ["todo", "worldclock", "folder", "pinterest", "connect", "pomodoro", "notes", "capture", "calendar", "agenda", "github", "forecast", "gitlab", "jira", "gaccounts", "calc", "countdown", "stopwatch"],
+    "order": ["todo", "worldclock", "folder", "pinterest", "connect", "pomodoro", "notes", "capture", "calendar", "agenda", "github", "forecast", "gitlab", "jira", "gaccounts", "totp", "weblink", "calc", "countdown", "stopwatch"],
     "hidden": []
   },
 

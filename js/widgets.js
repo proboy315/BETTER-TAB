@@ -21,6 +21,7 @@ import { extraWidgets } from './widgets-more.js';
 import { teamWidgets } from './team-widgets.js';
 import { googleWidgets } from './google-widget.js';
 import { toolWidgets } from './widgets-tools.js';
+import { webWidgets } from './widgets-web.js';
 import { fmtTime, use24 } from './timefmt.js';
 import { tidyHints } from './settings-ui.js';
 import { getConfig } from './config.js';
@@ -650,7 +651,7 @@ export const WIDGET_TYPES = {
 /* ---------- Pinterest ---------- */
 const pinMemo = new Map(); // widget id -> last pins, so a settings change redraws instantly
 
-Object.assign(WIDGET_TYPES, extraWidgets, teamWidgets, googleWidgets, toolWidgets);
+Object.assign(WIDGET_TYPES, extraWidgets, teamWidgets, googleWidgets, toolWidgets, webWidgets);
 
 WIDGET_TYPES.pinterest = {
   name: 'Pinterest',
