@@ -3052,3 +3052,30 @@ body.clock-fade-off:not(.clock-mini) .clock { -webkit-mask-image: none; mask-ima
 /* Laps need room: the small square shows the time only (the chip's hint says so). */
 .widget.size-2x2 .sw-laps { display: none; }
 @media (prefers-reduced-motion: reduce) { .sw-btn:active:not(:disabled) { transform: none; } }
+
+/* ---------- Authenticator (TOTP) and Web link widgets ---------- */
+.widget.type-totp .w-body,
+.widget.type-weblink .w-body { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.widget.type-totp .w-body { align-items: center; justify-content: center; padding: 8px 12px 12px; }
+.tp { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; width: 100%; }
+.tp-issuer { font-size: 12px; font-weight: 500; opacity: .7; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-code {
+  appearance: none; border: 0; background: none; color: inherit; cursor: pointer; padding: 2px 6px; border-radius: 10px;
+  font: 600 clamp(20px, 6vh, 40px)/1.1 'Inter', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .04em;
+}
+.tp-code:hover, .tp-code:focus-visible { background: rgba(127,127,127,.14); outline: none; }
+.tp-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; opacity: .65; font-variant-numeric: tabular-nums; }
+.tp-ring { width: 16px; height: 16px; transform: rotate(-90deg); }
+.tp-ring circle { fill: none; stroke: currentColor; stroke-width: 3.2; opacity: .18; }
+.tp-ring .tp-arc { opacity: 1; stroke-linecap: round; transition: stroke-dasharray .9s linear, stroke .3s; }
+.tp-ring .tp-arc.tp-low { stroke: #e0533c; }
+.tp-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px; text-align: center; font-size: 13px; opacity: .85; }
+.tp-empty p { margin: 0; max-width: 28ch; }
+.tp-empty .tp-bad { color: #c0392b; }
+.widget.type-weblink .w-body { position: relative; padding: 0; overflow: hidden; }
+.wl-frame { flex: 1; width: 100%; height: 100%; min-height: 0; border: 0; display: block; background: #fff; }
+.wl-open {
+  position: absolute; right: 8px; bottom: 8px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 500;
+  background: rgba(20,20,22,.78); color: #fff; text-decoration: none; opacity: 0; transition: opacity .15s;
+}
+.widget.type-weblink:hover .wl-open, .wl-open:focus-visible { opacity: 1; }
